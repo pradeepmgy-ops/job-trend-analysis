@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job Market Trend Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#F1F5F9;--fg:#0F172A;--card:#FFFFFF;--muted:#475569;--line:#CBD5E1;--accent:#B45309;--up:#0F766E;--down:#B45309;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F172A;--fg:#E2E8F0;--card:#1E293B;--muted:#94A3B8;--line:#334155;--accent:#F59E0B;--up:#2DD4BF;--down:#F59E0B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F172A;--fg:#E2E8F0;--card:#1E293B;--muted:#94A3B8;--line:#334155;--accent:#F59E0B;--up:#2DD4BF;--down:#F59E0B;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:28px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 16px}
+.warn{background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+label{font-size:14px;color:var(--muted)}select,input[type=range]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tab{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 16px;border-radius:999px}
+.tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;user-select:none}
+.chip.on{background:var(--accent);color:#0F172A;border-color:var(--accent)}
+.chartbox{position:relative;height:380px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line)}th{color:var(--muted);font-weight:600;border-top:none}
+.up{color:var(--up);font-weight:600}.down{color:var(--down);font-weight:600}
+.big{display:flex;gap:16px;flex-wrap:wrap}.stat{flex:1;min-width:180px}.stat b{font-size:48px;display:block;line-height:1.1}
+</style></head><body><div class="wrap">
+<h1>Job Market Trend Analysis</h1>
+<p class="sub">Naive Bayes labels job postings. Trends come from counting those labels month by month.</p>
+<div class="warn"><b>Synthetic demo data.</b> The trends are built in and are not real market findings.</div>
+<div class="card"><div class="row">
+<label>From <select id="a"></select></label><label>To <select id="b"></select></label>
+<label>Smoothing <input id="w" type="range" min="1" max="6" value="3"> <span id="wv">3</span> mo</label></div>
+<div class="chips" id="chips"></div></div>
+<div class="tabs"><button class="tab on" data-t="skills">Skill trends</button><button class="tab" data-t="roles">Role trends</button><button class="tab" data-t="models">Model scores</button></div>
+<div class="card"><div class="chartbox"><canvas id="c" role="img" aria-label="Trend chart"></canvas></div></div>
+<div class="card scroll" id="tcard"><table id="t"></table></div>
+</div>
+<script>
+const D={"months": ["Jan 2024", "Feb 2024", "Mar 2024", "Apr 2024", "May 2024", "Jun 2024", "Jul 2024", "Aug 2024", "Sep 2024", "Oct 2024", "Nov 2024", "Dec 2024", "Jan 2025", "Feb 2025", "Mar 2025", "Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026"], "skills": {"python": [72.29, 73.27, 79.61, 73.9, 79.19, 79.38, 73.46, 77.96, 70.87, 75.14, 78.7, 71.84, 76.58, 78.3, 72.38, 75.14, 80.27, 76.67, 76.08, 78.99, 78.7, 77.98, 73.94, 74.27, 78.12, 76.42, 76.0, 73.48, 74.32, 73.53, 71.85, 74.53, 72.94, 71.02], "sql": [75.9, 74.21, 82.37, 79.47, 79.48, 79.04, 78.96, 76.36, 76.28, 81.77, 77.16, 77.87, 82.9, 74.78, 74.42, 78.14, 78.63, 76.97, 74.93, 74.73, 77.19, 75.86, 77.13, 75.57, 75.9, 77.24, 78.13, 74.45, 77.03, 73.26, 75.31, 75.6, 72.42, 68.65], "pytorch": [7.53, 15.09, 11.29, 10.26, 10.69, 10.65, 10.36, 13.1, 14.71, 16.57, 13.58, 12.07, 15.24, 17.6, 16.86, 20.22, 14.52, 16.06, 16.43, 16.22, 17.04, 16.45, 18.88, 16.29, 18.28, 20.05, 21.33, 21.17, 18.65, 23.8, 23.21, 22.52, 24.23, 21.14], "tensorflow": [17.47, 19.5, 18.46, 17.01, 17.05, 17.53, 17.15, 20.45, 12.91, 18.78, 17.28, 15.8, 17.1, 17.89, 16.28, 15.03, 13.42, 14.24, 14.12, 12.77, 14.54, 11.67, 16.22, 12.05, 11.08, 13.55, 8.53, 12.17, 12.43, 12.3, 8.64, 8.85, 9.02, 8.79], "llm": [2.11, 4.09, 6.34, 2.93, 4.05, 6.19, 7.12, 5.75, 9.61, 9.12, 6.79, 11.21, 11.15, 13.78, 11.05, 12.3, 14.52, 16.67, 16.71, 17.29, 18.55, 17.24, 19.68, 21.5, 19.39, 29.27, 20.0, 28.22, 22.7, 25.94, 29.14, 23.59, 31.19, 25.42], "rag": [0.6, 1.57, 0.55, 0.88, 3.47, 3.09, 4.85, 5.43, 5.71, 6.08, 4.63, 6.9, 6.32, 8.8, 5.81, 9.56, 8.77, 11.21, 8.65, 8.24, 13.53, 13.79, 14.1, 10.1, 16.62, 15.72, 10.93, 19.46, 15.41, 16.58, 18.27, 22.79, 18.81, 16.63], "langchain": [1.2, 2.52, 2.48, 2.35, 2.02, 3.09, 3.88, 4.47, 4.2, 5.8, 5.25, 6.32, 3.72, 7.92, 9.01, 5.74, 9.04, 10.0, 14.12, 8.78, 10.28, 8.22, 13.83, 11.73, 11.36, 11.65, 12.27, 13.14, 15.14, 14.44, 12.84, 15.55, 17.78, 17.1], "spark": [15.66, 15.72, 18.46, 17.3, 18.5, 14.78, 18.12, 15.34, 16.22, 16.02, 16.05, 13.79, 18.59, 14.66, 17.15, 16.12, 18.08, 15.76, 13.26, 16.76, 14.54, 14.32, 15.43, 24.1, 13.02, 18.7, 14.93, 17.76, 15.95, 13.64, 14.81, 17.43, 13.4, 13.3], "aws": [34.34, 37.74, 33.88, 38.42, 34.68, 30.58, 39.16, 31.31, 40.24, 40.61, 34.57, 37.64, 41.64, 36.36, 38.08, 35.52, 35.89, 42.42, 37.75, 35.9, 43.61, 36.34, 36.17, 37.79, 37.95, 38.48, 39.2, 38.44, 42.97, 40.11, 42.47, 45.04, 43.04, 43.23], "docker": [19.88, 22.01, 28.37, 22.29, 21.39, 24.4, 20.71, 26.52, 24.32, 22.93, 25.31, 24.43, 23.42, 25.81, 27.03, 23.22, 27.4, 23.33, 25.36, 26.86, 24.56, 24.93, 27.13, 25.73, 26.87, 24.39, 30.4, 25.3, 27.3, 28.07, 26.91, 27.88, 31.7, 28.5], "power bi": [19.28, 16.04, 21.21, 18.48, 18.5, 20.27, 16.83, 16.61, 18.32, 20.44, 19.14, 19.83, 18.22, 16.72, 17.15, 21.86, 16.16, 19.7, 17.87, 19.41, 18.05, 18.3, 17.82, 16.94, 21.33, 19.51, 18.93, 20.68, 16.49, 14.44, 19.01, 17.43, 17.78, 17.1], "tableau": [19.88, 17.92, 21.49, 15.25, 18.21, 23.02, 22.01, 17.89, 14.41, 13.81, 12.96, 18.68, 14.13, 12.61, 13.08, 14.75, 12.88, 13.03, 16.14, 11.7, 15.04, 14.06, 15.16, 10.1, 13.85, 11.92, 9.87, 9.98, 8.65, 10.16, 12.1, 9.92, 10.05, 7.13], "hugging face": [2.41, 3.14, 4.13, 6.74, 3.47, 3.44, 4.85, 6.07, 6.91, 3.59, 5.56, 7.76, 5.58, 9.68, 6.1, 10.66, 9.32, 8.48, 9.51, 9.31, 13.28, 11.14, 12.23, 7.49, 11.36, 13.01, 12.8, 11.44, 12.97, 14.71, 14.57, 13.14, 14.69, 14.96]}, "roles": {"Data Analyst": [26.2, 26.42, 27.55, 22.29, 28.32, 25.77, 22.33, 26.84, 22.52, 24.03, 21.6, 27.3, 23.05, 26.39, 19.19, 23.5, 20.82, 22.42, 25.94, 21.81, 22.06, 25.2, 24.47, 20.85, 21.61, 21.95, 22.4, 21.9, 18.65, 21.12, 21.98, 14.48, 16.24, 16.86], "Data Engineer": [15.66, 15.41, 16.25, 17.89, 17.05, 18.56, 19.42, 16.61, 15.02, 18.78, 14.81, 12.64, 18.96, 14.96, 14.24, 15.3, 16.99, 18.79, 13.26, 14.1, 13.53, 14.59, 16.49, 16.94, 16.62, 17.07, 16.0, 15.33, 17.3, 13.37, 15.06, 17.43, 16.24, 12.83], "Data Scientist": [18.07, 15.72, 19.28, 14.37, 13.58, 16.49, 15.53, 13.42, 17.42, 16.85, 18.21, 15.23, 19.33, 14.37, 21.51, 19.4, 15.07, 14.24, 15.85, 19.41, 17.79, 17.77, 12.5, 17.92, 13.02, 13.55, 19.47, 18.0, 13.51, 15.24, 12.59, 20.11, 14.69, 16.86], "ML/AI Engineer": [15.36, 14.78, 14.33, 14.66, 13.01, 15.12, 14.56, 16.93, 16.22, 16.85, 15.12, 18.39, 14.87, 20.53, 15.99, 17.49, 19.45, 19.39, 21.33, 17.82, 20.55, 19.1, 25.0, 20.52, 24.38, 24.12, 18.4, 22.14, 23.78, 22.46, 23.46, 22.25, 24.74, 25.42], "Software/Backend": [24.7, 27.67, 22.59, 30.79, 28.03, 24.05, 28.16, 26.2, 28.83, 23.48, 30.25, 26.44, 23.79, 23.75, 29.07, 24.32, 27.67, 25.15, 23.63, 26.86, 26.07, 23.34, 21.54, 23.78, 24.38, 23.31, 23.73, 22.63, 26.76, 27.81, 26.91, 25.74, 28.09, 28.03]}, "models": {"Naive Bayes": 75, "Logistic Regression": 78}};
+const PAL=["#F59E0B","#2DD4BF","#60A5FA","#F472B6","#A78BFA","#34D399","#FB7185","#FBBF24"];
+let tab="skills",sel=new Set(["llm","rag","tensorflow","tableau"]),chart;
+const $=id=>document.getElementById(id),M=D.months;
+M.forEach((m,i)=>{["a","b"].forEach(k=>{const o=document.createElement("option");o.value=i;o.textContent=m;$(k).appendChild(o)})});
+$("a").value=0;$("b").value=M.length-1;
+const smooth=(x,w)=>x.map((_,i)=>{const s=x.slice(Math.max(0,i-w+1),i+1);return s.reduce((p,q)=>p+q,0)/s.length});
+function chips(){const box=$("chips");box.innerHTML="";box.style.display=tab==="skills"?"flex":"none";
+Object.keys(D.skills).forEach(s=>{const c=document.createElement("span");c.className="chip"+(sel.has(s)?" on":"");c.textContent=s;
+c.onclick=()=>{sel.has(s)?sel.delete(s):sel.add(s);chips();render()};box.appendChild(c)})}
+function render(){
+let a=+$("a").value,b=+$("b").value;if(b-a<1){b=Math.min(a+1,M.length-1);a=Math.max(0,b-1)}
+const w=+$("w").value;$("wv").textContent=w;
+const fg=getComputedStyle(document.documentElement).getPropertyValue("--fg").trim(),ln=getComputedStyle(document.documentElement).getPropertyValue("--line").trim();
+if(chart)chart.destroy();
+const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:fg}}},scales:{x:{ticks:{color:fg,maxTicksLimit:8},grid:{color:ln}},y:{beginAtZero:true,ticks:{color:fg},grid:{color:ln},title:{display:true,text:"",color:fg}}}};
+const t=$("t");
+if(tab==="models"){
+chart=new Chart($("c"),{type:"bar",data:{labels:Object.keys(D.models),datasets:[{label:"Right out of 100 postings",data:Object.values(D.models),backgroundColor:["#F59E0B","#60A5FA"]}]},options:{...opts,scales:{...opts.scales,y:{...opts.scales.y,max:100,title:{display:true,text:"Right out of 100 postings",color:fg}}}}});
+t.innerHTML="<tr><th>Model</th><th>Right out of 100</th></tr>"+Object.entries(D.models).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")+"<tr><td colspan=2>Logistic Regression wins by about 3 points.</td></tr>";return}
+const src=tab==="skills"?D.skills:D.roles,keys=tab==="skills"?[...sel]:Object.keys(src);
+opts.scales.y.title={display:true,text:tab==="skills"?"% of postings mentioning skill":"% of postings (predicted role)",color:fg};
+chart=new Chart($("c"),{type:"line",data:{labels:M.slice(a,b+1),datasets:keys.map((k,i)=>({label:k,data:smooth(src[k],w).slice(a,b+1),borderColor:PAL[i%PAL.length],backgroundColor:PAL[i%PAL.length],tension:.3,pointRadius:0,borderWidth:3}))},options:opts});
+const n=Math.max(1,Math.min(3,Math.floor((b-a+1)/2))),avg=(x,s,e)=>x.slice(s,e).reduce((p,q)=>p+q,0)/(e-s);
+const rows=Object.keys(src).map(k=>{const f=avg(src[k],a,a+n),l=avg(src[k],b+1-n,b+1);return{k,f,l,d:l-f}}).sort((p,q)=>q.d-p.d);
+t.innerHTML=`<tr><th>${tab==="skills"?"Skill":"Role"}</th><th>First ${n} months</th><th>Last ${n} months</th><th>Change (points)</th></tr>`+rows.map(r=>`<tr><td>${r.k}</td><td>${r.f.toFixed(1)}</td><td>${r.l.toFixed(1)}</td><td class="${r.d>1?"up":r.d<-1?"down":""}">${r.d>0?"+":""}${r.d.toFixed(1)}</td></tr>`).join("");}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));b.classList.add("on");tab=b.dataset.t;chips();render()});
+["a","b","w"].forEach(k=>$(k).oninput=render);chips();render();
+</script></body></html>
